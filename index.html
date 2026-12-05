@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14271f">
+  <meta name="description" content="Calculez les coûts d’impression 3D, de traceur et de découpe, ainsi que le nombre de formes par m².">
+  <title>Calcul 3D — Impression et découpe</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <script src="./app.js" defer></script>
+  <script src="./atelier.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><img src="./icon-192.png" alt="" width="38" height="38"> Calcul <strong>3D</strong></div>
+      <div class="currency-field">
+        <label for="currency">Devise</label>
+        <select id="currency">
+          <option value="TND">TND</option>
+          <option value="EUR">EUR</option>
+          <option value="USD">USD</option>
+        </select>
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <nav class="calculators" aria-label="Calculateurs">
+      <a href="#impression-3d" aria-current="page">Impression 3D</a>
+      <a href="#traceur">Traceur</a>
+      <a href="#decoupe">Flex et vinyle</a>
+      <a href="#formes">Formes au m²</a>
+    </nav>
+    <noscript>Activez JavaScript pour utiliser le calculateur.</noscript>
+    <section id="impression-3d" aria-labelledby="print-page-title">
+    <div class="intro">
+      <h1 id="print-page-title">Coût d’impression <span>3D</span></h1>
+      <p>Du filament au prix de vente, estimez ce que vous coûte chaque impression.</p>
+      <a href="#resultats" class="jump">Voir les résultats</a>
+    </div>
+    <div class="layout">
+      <form id="inputs" aria-label="Paramètres de l’impression">
+        <section class="card" aria-labelledby="print-title">
+          <h2 id="print-title">Impression</h2>
+          <p class="hint">Relevez le poids et le temps après le tranchage dans Bambu Studio ou votre logiciel habituel.</p>
+          <div class="fields">
+            <label>Filament utilisé <span class="entry"><input id="grams" inputmode="decimal"><span>g</span></span></label>
+            <label>Prix du filament <span class="entry"><input id="fprice" inputmode="decimal"><span data-unit="kg"></span></span></label>
+            <label>Durée · heures <span class="entry"><input id="hh" inputmode="numeric"><span>h</span></span></label>
+            <label>Durée · minutes <span class="entry"><input id="mm" inputmode="numeric"><span>min</span></span></label>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="machine-title">
+          <h2 id="machine-title">Machine et énergie</h2>
+          <p class="hint">Renseignez la puissance moyenne pendant l’impression et votre tarif d’électricité.</p>
+          <div class="fields">
+            <label>Puissance moyenne <span class="entry"><input id="watts" inputmode="decimal"><span>W</span></span></label>
+            <label>Tarif d’électricité <span class="entry"><input id="kwh" inputmode="decimal"><span data-unit="kWh"></span></span></label>
+            <label>Usure et ratés <span class="entry"><input id="buffer" inputmode="decimal"><span data-unit=""></span></span></label>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="work-title">
+          <h2 id="work-title">Main-d’œuvre</h2>
+          <p class="hint">Comptez le temps de préparation, de finition et d’emballage.</p>
+          <div class="fields">
+            <label>Temps de travail <span class="entry"><input id="tmin" inputmode="decimal"><span>min</span></span></label>
+            <label>Tarif horaire <span class="entry"><input id="rate" inputmode="decimal"><span data-unit="h"></span></span></label>
+          </div>
+        </section>
+        <section class="card" aria-labelledby="sale-title">
+          <h2 id="sale-title">Vente</h2>
+          <p class="hint">Laissez les frais de plateforme à zéro si vous vendez en direct.</p>
+          <div class="fields">
+            <label>Prix de vente <span class="entry"><input id="sale" inputmode="decimal"><span data-unit=""></span></span></label>
+            <label>Livraison à votre charge <span class="entry"><input id="ship" inputmode="decimal"><span data-unit=""></span></span></label>
+            <label>Commission de vente <span class="entry"><input id="fpct" inputmode="decimal"><span>%</span></span></label>
+            <label>Frais fixes par vente <span class="entry"><input id="ffix" inputmode="decimal"><span data-unit=""></span></span></label>
+          </div>
+        </section>
+        <button class="reset" id="reset" type="button">Rétablir les valeurs d’exemple</button>
+      </form>
+      <section id="resultats" class="results" aria-labelledby="results-title">
+        <div class="total-card">
+          <h2 id="results-title">Coût total</h2>
+          <p id="total" class="total" aria-live="polite">—</p>
+          <div class="metrics">
+            <div><span>Bénéfice net</span><strong id="profit">—</strong></div>
+            <div><span>Marge sur la vente</span><strong id="margin">—</strong></div>
+          </div>
+        </div>
+        <div class="card breakdown">
+          <h2>Détail du coût</h2>
+          <dl>
+            <div><dt>Filament</dt><dd id="filament-out">—</dd></div>
+            <div><dt>Électricité</dt><dd id="power-out">—</dd></div>
+            <div><dt>Usure et ratés</dt><dd id="wear-out">—</dd></div>
+            <div><dt>Main-d’œuvre</dt><dd id="work-out">—</dd></div>
+            <div><dt>Livraison</dt><dd id="shipping-out">—</dd></div>
+            <div><dt>Frais de vente</dt><dd id="fees-out">—</dd></div>
+            <div class="subtotal"><dt>Bénéfice par heure d’impression</dt><dd id="per-hour">—</dd></div>
+          </dl>
+        </div>
+        <div class="card pricing">
+          <h2>Fixer votre prix</h2>
+          <div class="pricing-input">
+            <label for="target">Marge souhaitée</label>
+            <span class="entry"><input id="target" inputmode="decimal"><span>%</span></span>
+          </div>
+          <div class="suggestion">
+            <span>Prix conseillé</span>
+            <strong id="suggested" aria-live="polite">—</strong>
+          </div>
+          <p id="pricing-note" class="hint" hidden></p>
+        </div>
+      </section>
+    </div>
+    </section>
+    <section id="traceur" aria-labelledby="plotter-title" hidden>
+      <div class="intro">
+        <h1 id="plotter-title">Impression <span>sur traceur</span></h1>
+        <p>Calcule la surface à imprimer et le coût du papier au m².</p>
+      </div>
+      <div class="layout">
+        <div class="workshop-fields">
+          <section class="card">
+            <h2>Format de l’impression</h2>
+            <div class="fields">
+              <label>Largeur <span class="entry"><input id="plot-width" inputmode="decimal"><span>cm</span></span></label>
+              <label>Longueur <span class="entry"><input id="plot-length" inputmode="decimal"><span>cm</span></span></label>
+            </div>
+          </section>
+          <section class="card">
+            <h2>Rouleau de papier</h2>
+            <div class="fields">
+              <label class="wide-field">Type de papier
+                <select id="paper-type" class="material">
+                  <option value="bond">Papier plan (bond)</option>
+                  <option value="mat">Papier couché mat</option>
+                  <option value="gloss">Papier brillant</option>
+                  <option value="photo">Papier photo</option>
+                  <option value="adhesive">Papier autocollant</option>
+                  <option value="other">Autre papier</option>
+                </select>
+              </label>
+              <label>Largeur du rouleau <span class="entry"><input id="paper-width" inputmode="decimal"><span>cm</span></span></label>
+              <label>Longueur du rouleau <span class="entry"><input id="paper-length" inputmode="decimal"><span>m</span></span></label>
+              <label>Prix du rouleau <span class="entry"><input id="paper-price" inputmode="decimal"><span data-money-unit></span></span></label>
+            </div>
+            <p class="hint">L’app mémorise les dimensions et le prix pour chaque type de papier.</p>
+          </section>
+        </div>
+        <div class="results">
+          <div class="total-card">
+            <h2>Coût du papier sur la zone imprimée</h2>
+            <p id="plot-cost" class="total" aria-live="polite">—</p>
+            <p id="plot-status" class="result-note" hidden></p>
+          </div>
+          <div class="card breakdown">
+            <h2>Détail du calcul</h2>
+            <dl>
+              <div><dt>Surface à imprimer</dt><dd id="plot-area">—</dd></div>
+              <div><dt>Surface du rouleau</dt><dd id="paper-area">—</dd></div>
+              <div><dt>Prix du papier au m²</dt><dd id="paper-rate">—</dd></div>
+              <div><dt>Coût sur toute la largeur</dt><dd id="plot-strip">—</dd></div>
+            </dl>
+            <p class="hint">Le coût sur toute la largeur inclut la bande de papier restante. Les coûts affichés concernent le papier.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="decoupe" aria-labelledby="cut-title" hidden>
+      <div class="intro">
+        <h1 id="cut-title">Découpe <span>flex et vinyle</span></h1>
+        <p>Estime le coût de la matière pour un flocage de maillot ou une découpe en vinyle.</p>
+      </div>
+      <div class="layout">
+        <div class="workshop-fields">
+          <section class="card">
+            <h2>Motif à découper</h2>
+            <div class="fields">
+              <label>Largeur du motif <span class="entry"><input id="cut-width" inputmode="decimal"><span>cm</span></span></label>
+              <label>Hauteur du motif <span class="entry"><input id="cut-length" inputmode="decimal"><span>cm</span></span></label>
+              <label>Quantité <span class="entry"><input id="cut-quantity" inputmode="numeric"><span>motifs</span></span></label>
+              <label>Espacement entre motifs <span class="entry"><input id="cut-gap" inputmode="decimal"><span>cm</span></span></label>
+            </div>
+            <label class="check"><input id="cut-rotate" type="checkbox"> Autoriser une rotation de 90°</label>
+            <p class="hint">Renseigne le rectangle qui entoure le motif. Pour du flex thermocollant, active le mode miroir dans ton logiciel de découpe.</p>
+          </section>
+          <section class="card">
+            <h2>Rouleau de matière</h2>
+            <div class="fields">
+              <label class="wide-field">Type de matière
+                <select id="cut-type" class="material">
+                  <option value="flex">Flex thermocollant (maillot)</option>
+                  <option value="vinyl">Vinyle adhésif</option>
+                </select>
+              </label>
+              <label>Largeur utile <span class="entry"><input id="roll-width" inputmode="decimal"><span>cm</span></span></label>
+              <label>Longueur du rouleau <span class="entry"><input id="roll-length" inputmode="decimal"><span>m</span></span></label>
+              <label>Prix du rouleau <span class="entry"><input id="roll-price" inputmode="decimal"><span data-money-unit></span></span></label>
+            </div>
+            <p class="hint">Les paramètres du flex et du vinyle sont mémorisés séparément.</p>
+          </section>
+        </div>
+        <div class="results">
+          <div class="total-card">
+            <h2>Coût de matière pour la découpe</h2>
+            <p id="cut-cost" class="total" aria-live="polite">—</p>
+            <p id="cut-status" class="result-note" hidden></p>
+          </div>
+          <div class="card breakdown">
+            <h2>Utilisation du rouleau</h2>
+            <dl>
+              <div><dt>Surface des rectangles des motifs</dt><dd id="cut-area">—</dd></div>
+              <div><dt>Motifs par rangée</dt><dd id="cut-across">—</dd></div>
+              <div><dt>Longueur de rouleau utilisée</dt><dd id="cut-used">—</dd></div>
+              <div><dt>Coût moyen par motif</dt><dd id="cut-each">—</dd></div>
+            </dl>
+            <p class="hint">Le coût inclut toute la largeur consommée. Tous les motifs sont placés dans le même sens.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="formes" aria-labelledby="shapes-title" hidden>
+      <div class="intro">
+        <h1 id="shapes-title">Formes <span>au m²</span></h1>
+        <p>Estime combien de carrés, de rectangles ou de cercles tu peux découper.</p>
+      </div>
+      <div class="layout">
+        <div class="workshop-fields">
+          <section class="card">
+            <h2>Surface et dimensions</h2>
+            <div class="fields">
+              <label>Surface disponible <span class="entry"><input id="shape-surface" inputmode="decimal"><span>m²</span></span></label>
+              <label>Forme
+                <select id="shape-type" class="material">
+                  <option value="square">Carré / carreau</option>
+                  <option value="rectangle">Rectangle</option>
+                  <option value="circle">Cercle</option>
+                </select>
+              </label>
+              <label><span id="shape-dimension-label">Côté</span> <span class="entry"><input id="shape-width" inputmode="decimal"><span>cm</span></span></label>
+              <label id="shape-length-field" hidden>Longueur <span class="entry"><input id="shape-length" inputmode="decimal"><span>cm</span></span></label>
+            </div>
+          </section>
+        </div>
+        <div class="results">
+          <div class="total-card">
+            <h2>Nombre estimé de pièces avec 0,5 cm d’espace</h2>
+            <p id="shape-count" class="total" aria-live="polite">—</p>
+          </div>
+          <div class="card breakdown">
+            <h2>Détail du calcul</h2>
+            <dl>
+              <div><dt>Surface d’une pièce</dt><dd id="shape-area">—</dd></div>
+              <div><dt>Surface réservée par pièce</dt><dd id="shape-area-with-gap">—</dd></div>
+            </dl>
+            <p class="hint">Le calcul suppose un placement en rangées avec 0,5 cm entre les pièces, y compris pour les cercles. Le nombre réel dépend aussi des dimensions de la feuille.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
